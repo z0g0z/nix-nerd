@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Wrapper script for nerd-dictation on X11/KDE with PipeWire
+VENV_PYTHON="$HOME/.local/share/nerd-dictation/venv/bin/python3"
+NERD_DICTATION="$HOME/.local/bin/nerd-dictation"
+MODEL="$HOME/.local/share/vosk-models/vosk-model-en-us-daanzu-20200905"
+COOKIE_FILE="/tmp/nerd-dictation.cookie"
+
+# C++ library path for vosk
+export LD_LIBRARY_PATH="/run/current-system/sw/lib:$LD_LIBRARY_PATH"
+
+# Toggle function - begin if not running, end if running
+if [ "$1" = "toggle" ]; then
+    if [ -f "$COOKIE_FILE" ]; then
+        # Check if the process is actually running
+        PID=$(cat "$COOKIE_FILE" 2>/dev/null)
+        if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+            # Process is running, end it
+            exec "$VENV_PYTHON" "$NERD_DICTATION" end
+        else
+            # Stale cookie, remove and start fresh
+            rm -f "$COOKIE_FILE"
+            exec "$VENV_PYTHON" "$NERD_DICTATION" begin \
+                --vosk-model-dir="$MODEL" \
+                --simulate-input-tool=DOTOOL \
+                --input=PW-CAT
+        fi
+    else
+        exec "$VENV_PYTHON" "$NERD_DICTATION" begin \
+            --vosk-model-dir="$MODEL" \
+            --simulate-input-tool=DOTOOL \
+            --input=PW-CAT
+    fi
+elif [ "$1" = "begin" ]; then
+    shift
+    exec "$VENV_PYTHON" "$NERD_DICTATION" begin \
+        --vosk-model-dir="$MODEL" \
+        --simulate-input-tool=DOTOOL \
+        --input=PW-CAT \
+        "$@"
+else
+    exec "$VENV_PYTHON" "$NERD_DICTATION" "$@"
+fi

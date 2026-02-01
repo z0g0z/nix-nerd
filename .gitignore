@@ -1,0 +1,6 @@
+.claude/
+
+# NixOS configuration files (system-specific)
+configuration.nix
+hardware-configuration.nix
+apply-config.sh
